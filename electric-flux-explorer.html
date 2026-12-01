@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Electric Flux Explorer</title>
+<style>
+:root{--bg:#050b1f;--panel:#0b1530;--line:#1b2b57;--tx:#e8efff;--mut:#8fa3d6;--blue:#3b82ff;--cyan:#22e3ff;--vio:#a06bff;--pos:#22e3ff;--neg:#a06bff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 700px at 70% -10%,#102252 0%,var(--bg) 60%);color:var(--tx);font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:18px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{font-size:14px;letter-spacing:.28em;text-transform:uppercase;color:var(--mut);margin:0;font-weight:600}
+.formula{font-size:clamp(28px,5vw,44px);font-weight:700;background:linear-gradient(90deg,var(--cyan),var(--blue),var(--vio));-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.02em}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,rgba(18,32,70,.7),rgba(8,16,40,.85));border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 0 40px rgba(59,130,255,.08)}
+.stage{position:relative;padding:0;overflow:hidden;min-height:380px}
+canvas{display:block;width:100%;height:clamp(330px,52vw,520px)}
+.views{position:absolute;top:10px;right:10px;display:flex;gap:4px;z-index:2;background:rgba(5,11,31,.7);border:1px solid var(--line);border-radius:12px;padding:4px}
+.views button{padding:6px 12px;border:0;background:transparent;color:var(--mut)}
+.views button.on{background:rgba(59,130,255,.25);color:var(--tx);box-shadow:0 0 12px rgba(59,130,255,.4)}
+.legend{position:absolute;left:12px;bottom:10px;display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:5px}
+.out{text-align:center}
+.big{font-size:clamp(40px,8vw,64px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.05;transition:color .3s,text-shadow .3s}
+.unit{color:var(--mut);font-size:14px}
+.sub{color:var(--mut);font-size:14px;margin-top:6px;font-variant-numeric:tabular-nums}
+.meter{position:relative;height:14px;border-radius:9px;margin:18px 6px 8px;background:linear-gradient(90deg,var(--vio),#2a3566 50%,var(--cyan));border:1px solid var(--line)}
+.meter b{position:absolute;top:-6px;width:6px;height:26px;border-radius:4px;background:#fff;box-shadow:0 0 12px #fff;transform:translateX(-50%);transition:left .15s}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin:0 2px}
+.chips{display:flex;gap:6px;margin-top:12px}
+.chip{flex:1;text-align:center;font-size:12px;padding:8px 4px;border-radius:10px;border:1px solid var(--line);color:var(--mut);transition:all .3s}
+.chip.on.p{border-color:var(--cyan);color:var(--cyan);background:rgba(34,227,255,.12);box-shadow:0 0 16px rgba(34,227,255,.4)}
+.chip.on.z{border-color:#fff;color:#fff;background:rgba(255,255,255,.1);box-shadow:0 0 16px rgba(255,255,255,.3)}
+.chip.on.n{border-color:var(--vio);color:var(--vio);background:rgba(160,107,255,.14);box-shadow:0 0 16px rgba(160,107,255,.45)}
+.ctl{margin-top:14px}
+.row{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--mut)}
+.row span:first-child b{color:var(--tx);font-size:15px;margin-right:4px}
+.row .v{color:var(--tx);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:4px;background:var(--line);outline:none;margin:10px 0 2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--c);box-shadow:0 0 14px var(--c);cursor:pointer;border:2px solid #fff}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--c);box-shadow:0 0 14px var(--c);cursor:pointer;border:2px solid #fff}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+button{font:inherit;font-size:13px;color:var(--tx);background:rgba(59,130,255,.12);border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;transition:all .2s}
+button:hover{border-color:var(--blue);box-shadow:0 0 14px rgba(59,130,255,.4)}
+button.reset{margin-left:auto;border-color:var(--vio)}
+.fb{margin-top:14px;padding:12px 14px;border-radius:12px;border-left:3px solid var(--cyan);background:rgba(34,227,255,.07);font-size:14px;line-height:1.5;min-height:66px;transition:opacity .25s}
+.vars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;font-size:12px;color:var(--mut)}
+.vars div{border:1px solid var(--line);border-radius:10px;padding:8px}
+.vars b{display:block;color:var(--tx);font-size:13px;margin-bottom:2px}
+@media(max-width:480px){.vars{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Electric Flux Explorer</h1><div class="formula">Φ = E A cos θ</div></header>
+<div class="grid">
+ <div class="card stage">
+  <div class="views"><button data-v="3d" class="on">3D view</button><button data-v="top">Top view</button></div>
+  <canvas id="cv"></canvas>
+  <div class="legend"><span><i style="border-color:#22e3ff"></i>Electric field E</span><span><i style="border-color:#ff9be8"></i>Surface normal n</span><span><i style="border-color:#fff;border-top-style:dashed"></i>Exposed area A cos θ</span></div>
+ </div>
+ <div class="card">
+  <div class="out">
+   <div class="big" id="phi">0</div>
+   <div class="unit">Φ in N·m²/C</div>
+   <div class="sub" id="calc"></div>
+  </div>
+  <div class="meter"><b id="mk"></b></div>
+  <div class="ticks"><span>Max negative</span><span>Zero</span><span>Max positive</span></div>
+  <div class="chips"><div class="chip p" id="cp">Max +Φ · 0°</div><div class="chip z" id="cz">Zero Φ · 90°</div><div class="chip n" id="cn">Max −Φ · 180°</div></div>
+
+  <div class="ctl" style="--c:var(--cyan)"><div class="row"><span><b>E</b>Field strength (N/C)</span><span class="v" id="Ev"></span></div><input type="range" id="E" min="0" max="1000" step="10"></div>
+  <div class="ctl" style="--c:var(--blue)"><div class="row"><span><b>A</b>Surface area (m²)</span><span class="v" id="Av"></span></div><input type="range" id="A" min="0.5" max="5" step="0.1"></div>
+  <div class="ctl" style="--c:var(--vio)"><div class="row"><span><b>θ</b>Angle (degrees)</span><span class="v" id="Tv"></span></div><input type="range" id="T" min="0" max="180" step="1"></div>
+  <div class="btns"><button data-t="0">θ = 0°</button><button data-t="90">θ = 90°</button><button data-t="180">θ = 180°</button><button class="reset" id="reset">↺ Reset</button></div>
+  <div class="fb" id="fb"></div>
+ </div>
+</div>
+<div class="vars">
+ <div><b>E · Electric field</b>How strong the push on charges is, in N/C.</div>
+ <div><b>A · Area</b>Size of the flat surface, in m².</div>
+ <div><b>θ · Angle</b>Between E and the surface’s normal n (the arrow pointing out of the surface).</div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const D={E:500,A:2,T:30};
+const cv=$('cv'),ctx=cv.getContext('2d');
+let W,H,dpr=1;
+function resize(){dpr=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;}
+addEventListener('resize',resize);resize();
+const st={E:D.E,A:D.A,T:D.T}; // displayed (smoothed)
+const tg={E:D.E,A:D.A,T:D.T};
+let last='';
+const FB={
+ E:(e,f)=>e>0?`Stronger field → more field passing through the surface. Φ is directly proportional to E, so doubling E doubles Φ.`:`With E = 0 there is no field, so there is nothing to pass through the surface: Φ = 0.`,
+ A:()=>`A bigger surface catches more of the field. Flux is proportional to area, so doubling A doubles Φ.`,
+ T:(t)=>t===0?`θ = 0°: the field points straight along the normal. The surface faces the flow head-on, so all of A is exposed and Φ is at its maximum.`:
+  t<90?`Tilting the surface shrinks the exposed area to A cos θ (dashed outline). Less field passes through, so Φ drops.`:
+  t===90?`θ = 90°: the surface is edge-on. The field slides along it and none passes through, so Φ = 0.`:
+  t<180?`Beyond 90° the field enters from the back. cos θ is negative, so flux is negative: the field flows through in the opposite direction to n.`:
+  `θ = 180°: the field points opposite to the normal, so the full area is exposed but the flux is at its most negative.`,
+ init:()=>`Move any slider and watch the field, the surface, and Φ respond. Try changing one variable at a time.`
+};
+function fmt(x){return (Math.abs(x)<0.05?0:x).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:1})}
+function ui(){
+ const {E,A}=tg,t=tg.T,c=Math.cos(t*Math.PI/180);
+ let phi=E*A*c; if(Math.abs(c)<1e-9)phi=0;
+ const ph=$('phi');ph.textContent=fmt(phi);
+ const col=phi>1?'var(--cyan)':phi<-1?'var(--vio)':'#fff';
+ ph.style.color=col;ph.style.textShadow=`0 0 28px ${phi>1?'rgba(34,227,255,.55)':phi<-1?'rgba(160,107,255,.6)':'rgba(255,255,255,.4)'}`;
+ $('calc').textContent=`(${E}) × (${A.toFixed(1)}) × cos(${t}°) = (${E}) × (${A.toFixed(1)}) × (${c.toFixed(2)})`;
+ $('mk').style.left=(50+50*phi/5000)+'%';
+ $('Ev').textContent=E;$('Av').textContent=A.toFixed(1);$('Tv').textContent=t+'°';
+ const on=(id,b)=>$(id).classList.toggle('on',b);
+ on('cp',t<=3);on('cz',Math.abs(t-90)<=2);on('cn',t>=177);
+ const m=last?FB[last](last==='T'?t:E):FB.init();
+ if($('fb').dataset.k!==m){$('fb').dataset.k=m;$('fb').textContent=m;}
+}
+['E','A','T'].forEach(k=>$(k).addEventListener('input',e=>{tg[k]=+e.target.value;last=k;ui();}));
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tg.T=+b.dataset.t;$('T').value=tg.T;last='T';ui();});
+$('reset').onclick=()=>{Object.assign(tg,D);$('E').value=D.E;$('A').value=D.A;$('T').value=D.T;last='';ui();};
+$('E').value=D.E;$('A').value=D.A;$('T').value=D.T;ui();
+
+// ---- 3D ----
+let yaw=-0.62,pit=0.32,view='3d';
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',x===b));});
+function P(x,y,z){
+ let X=x*Math.cos(yaw)+z*Math.sin(yaw),Z=-x*Math.sin(yaw)+z*Math.cos(yaw);
+ let Y=y*Math.cos(pit)-Z*Math.sin(pit);
+ const s=Math.min(W/6.6,H/4.4);
+ return [W/2+X*s,H/2-Y*s+H*0.02];
+}
+const N=240,parts=[];
+function seed(p,init){p.x=init?(Math.random()*6-3):-3;p.y=(Math.random()*2.8-1.4);p.z=(Math.random()*2.8-1.4);p.r=Math.random();}
+for(let i=0;i<N;i++){const p={};seed(p,true);parts.push(p);}
+function rotSurf(x,y,z,t){return [x*Math.cos(t)+z*Math.sin(t),y,-x*Math.sin(t)+z*Math.cos(t)];}
+function poly(pts,fill,stroke,lw,dash){
+ ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
+ if(fill){ctx.fillStyle=fill;ctx.fill();}
+ ctx.setLineDash(dash||[]);ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke();ctx.setLineDash([]);
+}
+function arrow(a,b,col,lw){
+ ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw;ctx.shadowColor=col;ctx.shadowBlur=12;
+ ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+ const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),h=11;
+ ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(b[0]-h*Math.cos(ang-.4),b[1]-h*Math.sin(ang-.4));ctx.lineTo(b[0]-h*Math.cos(ang+.4),b[1]-h*Math.sin(ang+.4));ctx.fill();ctx.shadowBlur=0;
+}
+let tm=0;
+function frame(){
+ requestAnimationFrame(frame);
+ for(const k of ['E','A','T'])st[k]+=(tg[k]-st[k])*0.18;
+ tm+=1;
+ const ty=view==='top'?[0,1.5708]:[-0.62,0.32];yaw+=(ty[0]-yaw)*.12;pit+=(ty[1]-pit)*.12;
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ const e=st.E/1000,h=Math.sqrt(st.A)/2*0.98,th=st.T*Math.PI/180,c=Math.cos(th);
+ // floor grid
+ ctx.strokeStyle='rgba(59,130,255,.12)';ctx.lineWidth=1;
+ for(let i=-3;i<=3;i++){let a=P(i,-1.6,-1.6),b=P(i,-1.6,1.6);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+  a=P(-3,-1.6,i*.53);b=P(3,-1.6,i*.53);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
+ // particles
+ const active=Math.round(25+e*(N-25)),sp=0.012+e*0.075,tail=0.15+e*0.9;
+ ctx.lineCap='round';
+ const draw=(front)=>{
+  for(let i=0;i<active;i++){
+   const p=parts[i];
+   if(front!==undefined&&((p.x>0)!==front))continue;
+   const a=P(p.x,p.y,p.z),b=P(p.x-tail,p.y,p.z);
+   const al=(0.25+0.65*e)*Math.min(1,(3-Math.abs(p.x))*1.2);
+   const g=ctx.createLinearGradient(b[0],b[1],a[0],a[1]);
+   g.addColorStop(0,'rgba(59,130,255,0)');g.addColorStop(1,`rgba(${p.r>.5?'34,227,255':'110,160,255'},${al})`);
+   ctx.strokeStyle=g;ctx.lineWidth=1.2+e*2.2;ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(a[0],a[1]);ctx.stroke();
+   ctx.fillStyle=`rgba(190,250,255,${al})`;ctx.beginPath();ctx.arc(a[0],a[1],1+e*1.8,0,7);ctx.fill();
+  }
+ };
+ for(let i=0;i<N;i++){const p=parts[i];p.x+=sp*(0.7+p.r*0.6);if(p.x>3)seed(p,false);}
+ draw(false);
+ // surface: local square in y,z plane, normal along local x
+ const loc=[[0,-h,-h],[0,h,-h],[0,h,h],[0,-h,h]];
+ const pts=loc.map(q=>P(...rotSurf(...q,th)));
+ // exposed area (projection onto plane perpendicular to E)
+ const prj=[[0,-h,-h*c],[0,h,-h*c],[0,h,h*c],[0,-h,h*c]].map(q=>P(...q));
+ const phi=c, sc=phi>0.02?'34,227,255':phi<-0.02?'160,107,255':'200,210,240';
+ if(pit<1.2)poly(prj,`rgba(${sc},${0.05+0.12*Math.abs(phi)})`,'rgba(255,255,255,.75)',1.5,[6,5]);
+ poly(pts,`rgba(${sc},.26)`,`rgb(${sc})`,2.2);
+ ctx.shadowColor=`rgb(${sc})`;ctx.shadowBlur=18;poly(pts,null,`rgba(${sc},.7)`,1.2);ctx.shadowBlur=0;
+ const tp=Math.max(0,Math.min(1,(pit-0.9)/0.67));
+ if(tp>0){
+  ctx.globalAlpha=tp;
+  const ha=rotSurf(0,0,-h,th),hb=rotSurf(0,0,h,th);
+  const a=P(...ha),b=P(...hb),sx=2.2,pa=P(sx,0,ha[2]),pb=P(sx,0,hb[2]);
+  ctx.setLineDash([4,5]);ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1;
+  [[a,pa],[b,pb]].forEach(([u,v])=>{ctx.beginPath();ctx.moveTo(u[0],u[1]);ctx.lineTo(v[0],v[1]);ctx.stroke();});
+  ctx.setLineDash([]);
+  ctx.lineCap='round';ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=4;ctx.shadowColor='#fff';ctx.shadowBlur=10;
+  ctx.beginPath();ctx.moveTo(pa[0],pa[1]);ctx.lineTo(pb[0],pb[1]);ctx.stroke();
+  ctx.strokeStyle=`rgb(${sc})`;ctx.shadowColor=`rgb(${sc})`;ctx.shadowBlur=18;ctx.lineWidth=7;
+  ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.shadowBlur=0;
+  ctx.fillStyle='#fff';ctx.font='600 13px Segoe UI,system-ui,sans-serif';
+  ctx.fillText('A cos θ',pa[0]+10,(pa[1]+pb[1])/2+4);
+  const sl=P(...rotSurf(0,0,-h,th));ctx.fillStyle=`rgb(${sc})`;ctx.fillText('surface (edge-on)',sl[0]-8,sl[1]-12);
+  ctx.globalAlpha=1;
+ }
+ // grid lines on surface
+ ctx.strokeStyle=`rgba(${sc},.25)`;ctx.lineWidth=1;
+ for(let k=1;k<4&&pit<1.2;k++){const f=-1+k/2;
+  let a=P(...rotSurf(0,f*h,-h,th)),b=P(...rotSurf(0,f*h,h,th));ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+  a=P(...rotSurf(0,-h,f*h,th));b=P(...rotSurf(0,h,f*h,th));ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
+ // normal arrow
+ const n0=P(...rotSurf(0,0,0,th)),n1=P(...rotSurf(1.45,0,0,th));
+ arrow(n0,n1,'#ff9be8',2.6);
+ ctx.fillStyle='#ffc6f2';ctx.font='600 15px Segoe UI,system-ui,sans-serif';ctx.fillText('n',n1[0]+8,n1[1]-6);
+ // E reference arrow
+ const e0=P(0,0,0),e1=P(1.6,0,0);
+ arrow(e0,e1,'#22e3ff',2.2);
+ ctx.fillStyle='#22e3ff';ctx.fillText('E',e1[0]+8,e1[1]+16);
+ // angle label
+ const am=P(...rotSurf(.9,0,0,th/2));
+ ctx.fillStyle='#fff';ctx.font='600 14px Segoe UI,system-ui,sans-serif';ctx.fillText('θ='+Math.round(st.T)+'°',am[0]+6,am[1]-12);
+ draw(true);
+ // exposed area readout
+ ctx.fillStyle='rgba(232,239,255,.9)';ctx.font='600 13px Segoe UI,system-ui,sans-serif';
+ ctx.fillText('A = '+st.A.toFixed(1)+' m²   |   exposed A cos θ = '+(st.A*c).toFixed(2)+' m²',14,24);
+}
+frame();
+</script>
+</body>
+</html>
